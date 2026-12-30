@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Interval Timer</title>
+<meta name="theme-color" content="#232321">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Manrope,system-ui,sans-serif;background:#f6f1e9;color:#24231f}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;touch-action:manipulation}button:disabled{opacity:.4}
+[hidden]{display:none!important}
+#timer{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse,#39332b,#232321 68%);color:#fff8ef}
+.chip{position:fixed;top:calc(env(safe-area-inset-top) + 16px);left:16px;background:#302d28;border:1px solid #5d554c;border-radius:99px;padding:8px 14px;font-size:14px;font-weight:600}
+.dial{position:relative;width:min(80vw,54svh,430px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+.dial svg{position:absolute;inset:0}.dial span{display:block;text-align:center}
+#phase{color:var(--a);font-weight:700;font-size:15px}
+#time{font-size:min(20vw,6rem);font-weight:700;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.side{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 84px);display:grid;gap:10px}
+.side button{width:56px;height:56px;border-radius:50%;background:#34302a;border:1px solid #685b50;color:#fff8ef;font-size:26px}
+.side #add{background:#ffa27b;color:#29201b}
+#settings{max-width:600px;margin:auto;padding:calc(env(safe-area-inset-top) + 32px) 20px 110px}
+h1{font-size:34px;letter-spacing:-.05em;margin-bottom:20px}h2{font-size:22px;margin:24px 0 10px}
+.card{background:#fffcf7;border:1px solid #e6dfd4;border-radius:20px;padding:8px 16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0}
+.step{width:44px;height:44px;border:1px solid #e9e3dc;border-radius:8px;background:#fff}
+input,select{min-height:44px;border:1px solid #bbae9e;border-radius:8px;background:#fff;padding:0 10px}
+.row input{width:72px;text-align:center;font-weight:700}
+.main{width:100%;min-height:46px;border-radius:10px;background:#ffa27b;font-weight:800;margin-top:10px}
+.preset{display:flex;margin-bottom:10px;padding:6px}.preset .load{flex:1;text-align:left;padding:6px}.preset small{display:block;color:#625a50}
+.preset>button{min-width:44px;min-height:44px}
+nav{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 14px);left:50%;transform:translateX(-50%);display:flex;background:#302d28;border-radius:99px;padding:4px;white-space:nowrap}
+nav button{height:44px;padding:0 16px;border-radius:99px;color:#e4d9ca;font-weight:700;font-size:14px}nav [aria-pressed=true]{background:#ffa27b;color:#29201b}
+dialog{margin:auto;width:min(92vw,420px);border:0;border-radius:20px;padding:20px;background:#fffcf7}
+dialog label{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px}dialog input,dialog select{width:60%}
+</style></head><body>
+<section id="timer">
+<div class="chip" id="chip"></div>
+<button class="dial" id="dial">
+<svg viewBox="0 0 264 264"><circle cx="132" cy="132" r="129" fill="none" stroke="#776857" stroke-dasharray="1 5"/><circle cx="132" cy="132" r="115" fill="none" stroke="#54493e" stroke-width="4"/><circle id="ring" cx="132" cy="132" r="115" fill="none" stroke-width="4" pathLength="100" stroke-linecap="round" transform="rotate(-90 132 132)"/></svg>
+<div><span id="phase"></span><span id="time"></span><span id="round"></span><span id="hint"></span></div></button>
+<div class="side"><button id="restart" aria-label="Restart current round">↺</button><button id="add" aria-label="Add a round">+</button></div>
+</section>
+<section id="settings" hidden>
+<h1>Settings &amp; presets</h1>
+<div class="card" id="rows"></div>
+<div class="row"><span>Total time</span><b id="total"></b></div>
+<button class="main" id="save">Save as preset</button>
+<h2>Saved presets</h2><div id="list"></div>
+</section>
+<nav><button data-tab="timer" aria-pressed="true">Timer</button><button data-tab="settings" aria-pressed="false">Settings &amp; presets</button></nav>
+<dialog id="dlg"><form method="dialog" id="form">
+<h2 style="margin-top:0">Preset</h2>
+<label>Name<input name="name" required maxlength="48" pattern=".*\S.*"></label>
+<label>Color<select name="color"></select></label>
+<label>Icon<select name="icon"></select></label>
+<label>Work (sec)<input name="work" type="number" min="1" max="3599" required></label>
+<label>Rest (sec)<input name="rest" type="number" min="0" max="3599" required></label>
+<label>Rounds<input name="rounds" type="number" min="1" max="99" required></label>
+<button class="main" value="ok">Save preset</button>
+<button class="main" value="no" formnovalidate style="background:#f2ede5">Cancel</button>
+</form></dialog>
+<script src="app.js"></script></body></html>
