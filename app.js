@@ -273,24 +273,47 @@ function card(p) {
   load.style.setProperty('--shade', shadeOf(p.color))
   load.style.setProperty('--edge', SOFT[p.color])
   load.setAttribute('aria-current', active?.id === p.id)
-  load.onpointerdown = e => { if (e.isPrimary && !e.button) { from = e.clientX; base = x; moved = false } }
-  load.onpointermove = e => {
-    if (from === null || !e.isPrimary) return
-    const dx = e.clientX - from
-    if (!moved) {
-      if (Math.abs(dx) < 8) return
-      moved = true; load.setPointerCapture(e.pointerId); node.classList.add('drag')
-    }
+  const start = at => { from = at; base = x; moved = false }
+  const drag = at => {
+    const dx = at - from
+    if (!moved) { moved = true; node.classList.add('drag') }
     slide(Math.max(-SWIPE, Math.min(0, base + dx)))
   }
-  load.onpointerup = e => {
+  const finish = at => {
     if (from !== null && moved) {
       toggle(base ? x < base + 40 : x < -40)
-      if (!base && e.clientX - from > 60) show('timer') // a right swipe on a closed row goes back
+      if (!base && at - from > 60) show('timer') // a right swipe on a closed row goes back
     }
     from = null
   }
-  load.onpointercancel = () => { if (from !== null && moved) toggle(!!base); from = null; moved = false }
+  const cancel = () => { if (from !== null && moved) toggle(!!base); from = null; moved = false }
+  // Fingers: claim a sideways swipe from its very first movement, or iOS takes it over as a scroll and the row stops following.
+  let startY = 0, sideways = null
+  load.addEventListener('touchstart', e => {
+    if (e.touches.length > 1) return cancel()
+    start(e.touches[0].clientX); startY = e.touches[0].clientY; sideways = null
+  }, {passive:true})
+  load.addEventListener('touchmove', e => {
+    if (from === null) return
+    const {clientX, clientY} = e.touches[0], dx = Math.abs(clientX - from), dy = Math.abs(clientY - startY)
+    if (sideways === null && dx !== dy) sideways = dx > dy
+    if (!sideways) return
+    if (e.cancelable) e.preventDefault()
+    if (moved || dx >= 8) drag(clientX)
+  }, {passive:false})
+  load.addEventListener('touchend', e => finish(e.changedTouches[0].clientX))
+  load.addEventListener('touchcancel', cancel)
+  // Mouse and pen
+  const touch = e => e.pointerType === 'touch'
+  load.onpointerdown = e => { if (!touch(e) && e.isPrimary && !e.button) start(e.clientX) }
+  load.onpointermove = e => {
+    if (touch(e) || from === null || !e.isPrimary) return
+    if (!moved && Math.abs(e.clientX - from) < 8) return
+    if (!moved) load.setPointerCapture(e.pointerId)
+    drag(e.clientX)
+  }
+  load.onpointerup = e => { if (!touch(e)) finish(e.clientX) }
+  load.onpointercancel = e => { if (!touch(e)) cancel() }
   const edit = el('button', {className:'edit', textContent:'Edit', ariaLabel:`Edit ${p.name}`, onfocus:() => toggle(true), onclick:() => { toggle(false); open(p) }})
   const del = el('button', {className:'delete', textContent:'Delete', onfocus:() => toggle(true), onclick:() => {
     if (node.dataset.sure) {
