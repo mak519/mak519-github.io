@@ -1,13 +1,12 @@
 const $ = id => document.getElementById(id)
 const FIELDS = [['work','Activity',5,3599,5],['rest','Rest',5,3599,5],['rounds','Sets',1,99,1]]
-const COLORS = {purple:'#E3DFEA',blue:'#D8E9E9',green:'#D6F6DF',yellow:'#FCF3C4',orange:'#F2DCD5',red:'#FADBDC'}
 const ACCENTS = {purple:'#73628A',blue:'#70ABAF',green:'#55EC7B',yellow:'#FFE74C',orange:'#A33B20',red:'#F8333C'}
 const SOFT = {...ACCENTS, purple:'#A89DB6', orange:'#D08A76', red:'#FA6D74'} // lighter tints, for small text on the dark screen
-const ON = {purple:'#F0F7F4',blue:'#141713',green:'#141713',yellow:'#141713',orange:'#F0F7F4',red:'#141713'} // text on a solid button
+const ON = {purple:'#F0F6FC',blue:'#0D1117',green:'#0D1117',yellow:'#0D1117',orange:'#F0F6FC',red:'#0D1117'} // text on a solid button
 const ICONS = {timer:'⏱',bolt:'⚡\uFE0F',rest:'⏸',repeat:'🔁',bookmark:'🔖'}
 const EMOJIS = ['🏃','🚴','🏋️','🧘','🤸','🥊','🏊','🚶','💪','🔥','❤️','🧠','📚','✍️','💻','🎧','🎸','🎨','🍅','☕\uFE0F','🧹']
 const iconOf = p => ICONS[p.icon] || p.icon // a built-in icon's name, or an emoji
-const edgeOf = color => `color-mix(in srgb, ${ACCENTS[color]} 75%, #141713)`
+const shadeOf = color => `color-mix(in srgb, ${ACCENTS[color]} 30%, #0D1117)` // a preset's color, dimmed for backgrounds
 const KEY = 'interval-presets'
 const COUNTDOWN = 5000
 const FAST = 5 // speed while the dial is held
@@ -89,7 +88,7 @@ function render() {
   if (running && resting) countdown(`rest ${round}`, left, GO, 0)
   else if (running) countdown(`set ${round}`, left, round === rounds() ? null : EASE) // the last set ends on the chime
   lastPhase = phase
-  const color = resting ? (['blue','green'].includes(active?.color) ? '#F0F7F4' : '#70ABAF') : accent(), fill = done ? 0 : (resting ? 1-left/length : left/length)*100
+  const color = resting ? (['blue','green'].includes(active?.color) ? '#F0F6FC' : '#70ABAF') : accent(), fill = done ? 0 : (resting ? 1-left/length : left/length)*100
   if (ready !== null) return renderCountdown()
   $('timer').style.setProperty('--a', resting ? color : SOFT[active?.color || 'purple'])
   $('ring').style.stroke = color
@@ -118,7 +117,7 @@ function renderCount(round) {
 // A set that has started, or whose rest before it has, can no longer be removed.
 const canRemove = () => extra > 0 && now() < (total() - settings.work - settings.rest)*1000
 function renderCountdown() {
-  const left = ready - Date.now(), color = '#F0F7F4'
+  const left = ready - Date.now(), color = '#F0F6FC'
   countdown('ready', left/1000, GO)
   $('timer').style.setProperty('--a', color)
   $('ring').style.stroke = color
@@ -234,6 +233,7 @@ function menu(on) {
 function drawMenu() {
   $('chipname').textContent = active ? `${iconOf(active)} ${active.name}` : 'Custom interval'
   document.documentElement.style.setProperty('--accent', accent())
+  $('start').classList.toggle('preset-on', !!active) // white until a preset is chosen
   document.documentElement.style.setProperty('--soft', SOFT[active?.color || 'purple'])
   document.documentElement.style.setProperty('--on', ON[active?.color || 'purple'])
   $('menu').replaceChildren(...presets.map(p => {
@@ -265,13 +265,13 @@ function card(p) {
   const load = el('button', {className:'load', onclick:() => {
     if (moved) { moved = false; return }
     if (opened) return toggle(false)
-    use(p); show('timer')
+    if (active?.id !== p.id) use(p) // tapping the active preset must not restart a workout
   }}, el('span', {className:'tile', textContent:iconOf(p)}),
     el('span', {className:'info'}, el('b', {textContent:p.name}),
       el('small', {textContent:`${clock(p.work)} on, ${clock(p.rest)} rest, ${p.rounds} ${p.rounds === 1 ? 'set' : 'sets'}`})),
     el('span', {className:'length', textContent:clock(duration(p))}))
-  load.style.background = COLORS[p.color]
-  load.style.setProperty('--edge', edgeOf(p.color))
+  load.style.setProperty('--shade', shadeOf(p.color))
+  load.style.setProperty('--edge', SOFT[p.color])
   load.setAttribute('aria-current', active?.id === p.id)
   load.onpointerdown = e => { if (e.isPrimary && !e.button) { from = e.clientX; base = x; moved = false } }
   load.onpointermove = e => {
@@ -312,8 +312,8 @@ function drawForm() {
   const form = $('form')
   form.style.setProperty('--c', ACCENTS[draft.color])
   form.style.setProperty('--on', ON[draft.color])
-  form.style.setProperty('--pale', COLORS[draft.color])
-  form.style.setProperty('--edge', edgeOf(draft.color))
+  form.style.setProperty('--pale', shadeOf(draft.color))
+  form.style.setProperty('--edge', SOFT[draft.color])
   for (const b of $('colors').children) press(b, b.dataset.key === draft.color)
   for (const b of $('icons').children) press(b, b.dataset.key === draft.icon)
   const custom = !ICONS[draft.icon]
@@ -327,7 +327,7 @@ function panel(id, trigger, on) {
   $(trigger).setAttribute('aria-expanded', on)
 }
 function pickIcon(icon) { draft.icon = icon; panel('emojipanel', 'pick', false); $('emoji').value = ''; drawForm() }
-$('colors').append(...Object.keys(COLORS).map(key => {
+$('colors').append(...Object.keys(ACCENTS).map(key => {
   const b = el('button', {type:'button', ariaLabel:key[0].toUpperCase() + key.slice(1), onclick:() => { draft.color = key; drawForm() }})
   b.dataset.key = key
   b.style.setProperty('--c', ACCENTS[key])
@@ -384,7 +384,6 @@ function setPage(n) {
   if (n === page) return
   page = n
   menu(false); closeRow?.()
-  document.querySelector('nav').classList.toggle('light', n === 1)
   document.querySelectorAll('nav button').forEach((b, i) => b.setAttribute('aria-current', i === n ? 'page' : 'false'))
   TABS.forEach((id, i) => { $(id).inert = i !== n })
 }
